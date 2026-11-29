@@ -115,34 +115,112 @@ def calcular(df: pd.DataFrame) -> dict:
 # --------------------------------------------------------------------------- página
 
 CSS = """
-.viz-root{color-scheme:light;--surface-1:#fcfcfb;--surface-2:#f2f1ee;--text-primary:#0b0b0b;
---text-secondary:#52514e;--text-muted:#77766f;--border:#dddcd6;--series-1:#2a78d6;
-font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--surface-1);
-color:var(--text-primary);margin:0}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{
-color-scheme:dark;--surface-1:#1a1a19;--surface-2:#242422;--text-primary:#f0efec;
---text-secondary:#c3c2b7;--text-muted:#9a998f;--border:#3a3a37;--series-1:#3987e5}}
-main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.1rem;margin:40px 0 4px}
-.sub{color:var(--text-secondary);margin:0 0 24px}.nota{color:var(--text-muted);font-size:.85rem}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.tile{background:var(--surface-2);border-radius:10px;padding:16px}
-.tile .n{font-size:1.7rem;font-weight:650;font-variant-numeric:tabular-nums}
-.tile .l{color:var(--text-secondary);font-size:.9rem}
-.grafico text{font-size:13px;dominant-baseline:middle;fill:var(--text-secondary)}
-.grafico .val{fill:var(--text-primary);font-variant-numeric:tabular-nums}
-.grafico .marca{fill:var(--series-1)}.grafico .base{stroke:var(--border);stroke-width:1}
-.grafico .hit{fill:transparent}.barra:hover .marca,.barra:focus .marca{opacity:.8}
+.viz-root{
+ color-scheme:light;--page:#f2f6fb;--surface:#fff;--surface-alt:#f7f9fc;
+ --ink:#15263d;--secondary:#56677d;--muted:#75849a;--border:#e2e9f1;
+ --blue:#3985ef;--teal:#13a88a;--orange:#f5a441;--purple:#8e6de8;
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ background:radial-gradient(ellipse at 12% 0%,#e0efff 0,transparent 34rem),var(--page);
+ color:var(--ink);margin:0;min-height:100vh}
+@media (prefers-color-scheme:dark){.viz-root{
+ color-scheme:dark;--page:#0d1726;--surface:#142235;--surface-alt:#192b42;
+ --ink:#edf4fc;--secondary:#bdcbe0;--muted:#92a5bd;--border:#2a3d55;
+ --blue:#69a8ff;--teal:#46d3b1;--orange:#ffc06d;--purple:#b19aff;
+ background:radial-gradient(ellipse at 12% 0%,#193956 0,transparent 34rem),var(--page)}}
+*{box-sizing:border-box}
+main{max-width:1120px;margin:0 auto;padding:36px 24px 72px}
+.hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+ overflow:hidden;isolation:isolate;min-height:250px;padding:36px 40px;border-radius:26px;
+ background:linear-gradient(120deg,#102847 0%,#16446b 58%,#127c83 120%);
+ box-shadow:0 22px 50px #173a5c26;color:#fff}
+.hero:after{position:absolute;z-index:-1;content:"";width:340px;height:340px;right:9%;
+ top:-210px;border:1px solid #ffffff25;border-radius:50%;
+ box-shadow:0 0 0 38px #ffffff08,0 0 0 78px #ffffff08,0 0 0 120px #ffffff06}
+.hero-copy{max-width:720px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;margin:0 0 18px;color:#b8e4ff;
+ font-size:.75rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:#56e0bd;
+ box-shadow:0 0 14px #56e0bd}
+h1{max-width:680px;margin:0;font-size:clamp(2rem,4vw,3.35rem);line-height:1.06;
+ letter-spacing:-.045em}
+.hero-meta{margin:16px 0 0;color:#d0dfed;font-size:.95rem;line-height:1.7}
+.hero-meta a{color:#fff;text-decoration-color:#8bd5ff;text-underline-offset:4px}
+.hero-link{position:relative;z-index:1;flex:none;padding:11px 15px;border:1px solid #ffffff55;
+ border-radius:999px;color:#fff;text-decoration:none;font-size:.85rem;font-weight:700;
+ transition:background .2s,border-color .2s}
+.hero-link:hover{background:#ffffff18;border-color:#ffffffaa}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0 34px}
+.tile{position:relative;overflow:hidden;min-height:142px;padding:20px 21px;
+ border:1px solid var(--border);border-radius:18px;background:var(--surface);
+ box-shadow:0 7px 22px #19344f0a}
+.tile:before{position:absolute;top:0;left:20px;width:42px;height:3px;border-radius:0 0 4px 4px;
+ background:var(--metric-color,var(--blue));content:""}
+.tile:nth-child(2){--metric-color:var(--teal)}
+.tile:nth-child(3){--metric-color:var(--orange)}
+.tile:nth-child(4){--metric-color:var(--purple)}
+.tile .n{margin:10px 0 7px;font-size:clamp(1.45rem,2.4vw,2rem);font-weight:760;
+ letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .l{color:var(--secondary);font-size:.84rem;line-height:1.45}
+.panel{margin:14px 0;padding:24px 26px;border:1px solid var(--border);
+ border-radius:20px;background:var(--surface);box-shadow:0 7px 22px #19344f0a}
+.section-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.section-number{display:grid;place-items:center;flex:none;width:34px;height:34px;
+ border-radius:11px;background:var(--surface-alt);color:var(--blue);
+ font-size:.75rem;font-weight:800}
+h2{margin:0;font-size:1.08rem;letter-spacing:-.02em}
+.section-heading .nota{margin:5px 0 0}
+.nota{color:var(--muted);font-size:.84rem;line-height:1.55}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+ clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.grafico{display:block;width:100%;height:auto;overflow:visible}
+.grafico text{font-size:13px;dominant-baseline:middle;fill:var(--secondary)}
+.grafico .val{fill:var(--ink);font-variant-numeric:tabular-nums}
+.grafico .marca{fill:var(--blue)}.grafico .base{stroke:var(--border);stroke-width:1}
+.grafico .hit{fill:transparent}.barra:hover .marca,.barra:focus .marca{opacity:.78}
 .barra:focus{outline:none}.barra:focus .etq{text-decoration:underline}
-#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);
-padding:6px 10px;border-radius:6px;font-size:13px;display:none;z-index:9}
-input{padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:min(360px,100%);
-background:var(--surface-1);color:var(--text-primary);margin:8px 0}
-table{border-collapse:collapse;width:100%;font-size:.88rem}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
+ padding:7px 10px;border:1px solid var(--border);border-radius:9px;
+ box-shadow:0 8px 24px #0003;font-size:13px;display:none;z-index:9}
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;
+ flex-wrap:wrap;margin:2px 0 14px}
+.search-box{display:flex;align-items:center;gap:10px;flex:1;min-width:min(100%,270px);
+ max-width:440px;padding:0 13px;border:1px solid var(--border);border-radius:11px;
+ background:var(--surface-alt);color:var(--muted)}
+.search-box svg{flex:none;width:17px;height:17px}
+input{width:100%;padding:11px 0;border:0;outline:0;background:transparent;
+ color:var(--ink);font:inherit;font-size:.88rem}
+input::placeholder{color:var(--muted)}
+#conteo{white-space:nowrap}
+.tabla-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:13px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.84rem}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--border)}
+th{position:sticky;top:0;background:var(--surface-alt);color:var(--secondary);
+ font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:var(--surface-alt)}
+tbody tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-th{color:var(--text-secondary);font-weight:600;cursor:pointer}
-a{color:var(--series-1)}footer{margin-top:48px;color:var(--text-muted);font-size:.85rem}
+td:nth-child(5){font-weight:700;font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+.report-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.report-links a{padding:8px 12px;border:1px solid var(--border);border-radius:999px;
+ color:var(--secondary);font-size:.8rem;font-weight:650;text-decoration:none}
+.report-links a:hover{border-color:var(--blue);color:var(--blue)}
+footer{margin-top:30px;padding:0 4px;color:var(--muted);font-size:.8rem;line-height:1.7}
+@media(max-width:760px){
+ main{padding:18px 14px 48px}
+ .hero{align-items:flex-start;flex-direction:column;min-height:0;padding:28px 24px;
+  border-radius:20px}
+ .hero-link{margin-top:2px}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 22px}
+ .tile{min-height:126px;padding:16px}
+ .panel{padding:19px 16px;border-radius:16px}
+ .section-heading{gap:10px}
+}
+@media(max-width:420px){
+ .tile .n{font-size:1.35rem}
+ .hero-meta{font-size:.85rem}
+}
 """
 
 JS = """
@@ -205,7 +283,8 @@ def construir_html(df: pd.DataFrame, r: dict, fecha: str) -> str:
         )
 
     tiles_html = "".join(
-        f'<div class="tile"><div class="n">{_e(n)}</div><div class="l">{_e(lab)}</div></div>'
+        f'<article class="tile"><div class="n">{_e(n)}</div>'
+        f'<div class="l">{_e(lab)}</div></article>'
         for n, lab in tiles
     )
     return f"""<!DOCTYPE html>
@@ -214,35 +293,72 @@ def construir_html(df: pd.DataFrame, r: dict, fecha: str) -> str:
 <title>Aires acondicionados en Éxito.com – reporte</title>
 <style>{CSS}</style></head>
 <body class="viz-root"><main>
-<h1>Aires acondicionados en Éxito.com</h1>
-<p class="sub">Extracción del {_e(fecha)} · {ind["paginas"]} páginas del listado ·
-<a href="{BASE_URL}">categoría en el sitio</a></p>
-<section class="tiles">{tiles_html}</section>
+<header class="hero">
+ <div class="hero-copy">
+  <p class="eyebrow">Reporte de mercado · Éxito.com</p>
+  <h1>Aires acondicionados</h1>
+  <p class="hero-meta">Extracción del {_e(fecha)} · {ind["paginas"]} páginas del listado<br>
+  <a href="{BASE_URL}">Ver categoría en Éxito.com ↗</a></p>
+ </div>
+ <a class="hero-link" href="#tabla">Explorar equipos ↓</a>
+</header>
+<section class="tiles" aria-label="Indicadores principales">{tiles_html}</section>
 
-<h2>¿Qué hay realmente en la categoría?</h2>
-<p class="nota">El listado mezcla equipos con ventiladores, enfriadores pequeños, calentadores
-y repuestos. El resto del reporte usa solo los equipos de aire acondicionado.</p>
-{g_cat}
+<section class="panel">
+ <div class="section-heading"><span class="section-number">01</span><div>
+  <h2>¿Qué hay realmente en la categoría?</h2>
+  <p class="nota">El listado también mezcla ventiladores, enfriadores, calentadores y repuestos.</p>
+ </div></div>
+ {g_cat}
+</section>
 
-<h2>Precio mediano según capacidad</h2>
-<p class="nota">Solo capacidades con al menos 2 equipos. Se usa la mediana porque hay precios
-extremos.</p>
-{g_btu}
+<section class="panel">
+ <div class="section-heading"><span class="section-number">02</span><div>
+  <h2>Precio mediano según capacidad</h2>
+  <p class="nota">Solo capacidades con al menos 2 equipos; la mediana reduce el efecto de precios
+  extremos.</p>
+ </div></div>
+ {g_btu}
+</section>
 
-<h2>Inverter frente a convencional</h2>
-{g_tipo}
+<section class="panel">
+ <div class="section-heading"><span class="section-number">03</span><div>
+  <h2>Inverter frente a convencional</h2>
+  <p class="nota">Compara el precio mediano por tecnología.</p>
+ </div></div>
+ {g_tipo}
+</section>
 
-<h2>Marcas con más equipos publicados</h2>
-{g_marca}
+<section class="panel">
+ <div class="section-heading"><span class="section-number">04</span><div>
+  <h2>Marcas con más equipos publicados</h2>
+  <p class="nota">Las marcas con mayor presencia entre los equipos identificados.</p>
+ </div></div>
+ {g_marca}
+</section>
 
-<h2>Tabla de equipos</h2>
-<input id="buscar" type="search" placeholder="Filtrar por nombre, marca, vendedor…"
- aria-label="Filtrar tabla"> <span id="conteo" class="nota">{len(filas)} productos</span>
-<table id="tabla"><thead><tr><th>Producto</th><th>Marca</th><th>Tipo</th>
-<th class="num">BTU</th><th class="num">Precio</th><th class="num">Desc.</th><th>Vendedor</th>
-</tr></thead><tbody>{"".join(filas)}</tbody></table>
-<p class="nota"><a href="datos.csv">Descargar CSV completo</a> ·
-<a href="resumen.json">resumen.json</a></p>
+<section class="panel">
+ <div class="section-heading"><span class="section-number">05</span><div>
+  <h2>Explora los equipos</h2>
+  <p class="nota">Filtra por nombre, marca o vendedor; haz clic en un encabezado para ordenar.</p>
+ </div></div>
+ <div class="table-toolbar">
+  <label class="search-box"><span class="sr-only">Buscar equipo</span>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/>
+    <path d="m20 20-4-4"/></svg>
+   <input id="buscar" type="search" placeholder="Filtrar por nombre, marca o vendedor…"
+    aria-label="Filtrar tabla">
+  </label>
+  <span id="conteo" class="nota">{len(filas)} productos</span>
+ </div>
+ <div class="tabla-scroll"><table id="tabla"><thead><tr><th>Producto</th><th>Marca</th><th>Tipo</th>
+ <th class="num">BTU</th><th class="num">Precio</th><th class="num">Desc.</th><th>Vendedor</th>
+ </tr></thead><tbody>{"".join(filas)}</tbody></table></div>
+ <nav class="report-links" aria-label="Descargas del reporte">
+  <a href="datos.csv">Descargar CSV completo</a><a href="resumen.json">Ver resumen JSON</a>
+ </nav>
+</section>
 
 <footer>Reporte de aires-exito v{__version__}.
 Proyecto académico – IU Digital de Antioquia, Programación para Análisis de Datos.

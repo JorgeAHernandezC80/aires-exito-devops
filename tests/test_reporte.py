@@ -30,6 +30,8 @@ def test_generar_sitio(tmp_path, productos):
 
     index = (tmp_path / "_site" / "index.html").read_text(encoding="utf-8")
     assert "2026-11-08" in index and "<svg" in index
+    assert 'class="hero"' in index and 'aria-label="Indicadores principales"' in index
+    assert 'class="tabla-scroll"' in index and 'aria-label="Descargas del reporte"' in index
     assert (tmp_path / "_site" / "datos.csv").exists()
     assert (tmp_path / "_site" / ".nojekyll").exists()
     resumen = json.loads((tmp_path / "_site" / "resumen.json").read_text(encoding="utf-8"))
