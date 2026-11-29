@@ -1,4 +1,4 @@
-"""Genera el sitio estático del reporte (lo publica el pipeline de CD en GitHub Pages).
+"""Genera el sitio estático del reporte (lo publica el pipeline de CD en Render).
 
     python -m aires_exito reporte --entrada data/aires_acondicionados_exito.csv --salida _site
 
@@ -244,7 +244,7 @@ extremos.</p>
 <p class="nota"><a href="datos.csv">Descargar CSV completo</a> ·
 <a href="resumen.json">resumen.json</a></p>
 
-<footer>Generado automáticamente por GitHub Actions con aires-exito v{__version__}.
+<footer>Reporte de aires-exito v{__version__}.
 Proyecto académico – IU Digital de Antioquia, Programación para Análisis de Datos.
 Datos públicos del sitio, sin información personal.</footer>
 </main><div id="tip" role="tooltip"></div><script>{JS}</script></body></html>

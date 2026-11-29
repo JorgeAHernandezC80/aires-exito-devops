@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: aires-exito-reporte
+    branch: main
+    runtime: static
+    buildCommand: python -m pip install . && python -m aires_exito reporte --salida _site
+    staticPublishPath: ./_site
+    autoDeployTrigger: 'off'
