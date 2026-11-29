@@ -1,30 +1,25 @@
-# Despliegue continuo (CD): cada cambio que llega a main (por merge de un PR) vuelve a correr
-# las pruebas, construye el reporte y lo publica en GitHub Pages. Si las pruebas fallan, no se
-# despliega nada. Después del despliegue se comprueba que el sitio publicado es exactamente el
-# commit que se acaba de construir, y se toma una captura como evidencia.
-name: Deploy (GitHub Pages)
+# Despliegue continuo (CD): cada cambio que llega a main vuelve a correr las pruebas y valida
+# el reporte antes de solicitar el despliegue en Render. El servicio estático se construye allí
+# usando render.yaml; si las pruebas fallan, el hook de despliegue no se llama.
+name: Deploy (Render)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Permiso por defecto para todos los jobs: solo leer. Cada job pide lo que necesita.
-# Así, el job que instala dependencias de terceros (build) nunca puede publicar en Pages
-# ni pedir un token OIDC: esos permisos los tiene únicamente el job deploy.
+# No se requieren permisos de escritura del repositorio. La URL del hook está guardada
+# únicamente como secret y solo se expone al paso que dispara el despliegue.
 permissions:
   contents: read
 
-# Un solo despliegue a la vez. cancel-in-progress: false significa que no se interrumpe un
-# despliegue que ya está publicando. Si llegan varios merges seguidos, GitHub deja en espera
-# solo el más reciente y descarta los intermedios, que ya quedaron viejos.
 concurrency:
-  group: pages
+  group: render
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Probar y construir el reporte
+  test-and-build:
+    name: Probar y validar el reporte
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -36,128 +31,39 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
-      - name: Pruebas (puerta de calidad antes de desplegar)
+      - name: Pruebas (puerta de calidad)
         run: pytest -q
-      - name: Construir el sitio
+      - name: Validar el sitio estático
         run: python -m aires_exito reporte --salida _site
-      - name: Ficha de despliegue (trazabilidad commit → sitio)
-        run: |
-          cat > _site/version.json <<EOF
-          {
-            "commit": "${GITHUB_SHA}",
-            "rama": "${GITHUB_REF_NAME}",
-            "run_id": "${GITHUB_RUN_ID}",
-            "publicado_utc": "$(date -u +%FT%TZ)",
-            "fecha_datos": "$(cat data/fecha_extraccion.txt)"
-          }
-          EOF
-          cat _site/version.json
-      - name: Verificar el sitio generado
+      - name: Comprobar archivos generados
         run: |
           test -s _site/index.html
           test -s _site/datos.csv
           grep -q "<svg" _site/index.html
-          jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' _site/version.json
-      - uses: actions/configure-pages@v6
-      # Sin include-hidden-files: con la fuente "GitHub Actions", Pages no ejecuta Jekyll, así
-      # que .nojekyll no hace falta, y no subir archivos ocultos evita publicar uno por error.
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
 
   deploy:
-    name: Publicar en GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Únicos permisos de escritura del workflow. id-token: write permite pedir un token OIDC
-    # de corta duración con el que deploy-pages se autentica: no hay ningún secreto guardado.
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
-
-  smoke-test:
-    name: Prueba de humo del sitio publicado
-    needs: deploy
+    name: Solicitar despliegue en Render
+    needs: test-and-build
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    if: github.ref == 'refs/heads/main'
     steps:
-      # No basta con que la página responda: la versión anterior también dice "Aires
-      # acondicionados en". Se exige que version.json tenga el commit de este run, y se usa
-      # ?v=<sha> para que la caché del CDN no devuelva la versión vieja.
-      - name: El sitio publicado es el commit de este run
+      - name: Disparar el hook de despliegue
         env:
-          URL: ${{ needs.deploy.outputs.page_url }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          BASE="${URL%/}/"
-          for i in $(seq 1 10); do
-            PUBLICADO="$(curl -fsSL "${BASE}version.json?v=${GITHUB_SHA}" | jq -r .commit || true)"
-            if [ "$PUBLICADO" = "$GITHUB_SHA" ] \
-              && curl -fsSL "${BASE}?v=${GITHUB_SHA}" | grep -q "Aires acondicionados en"; then
-              echo "OK: $BASE publica el commit $GITHUB_SHA"
-              exit 0
-            fi
-            echo "Intento $i: publicado='${PUBLICADO:-nada}', esperado=$GITHUB_SHA. Espero 15 s"
-            sleep 15
-          done
-          echo "::error::El sitio no muestra el commit $GITHUB_SHA después de 10 intentos"
-          exit 1
-      - name: Resumen del despliegue
-        env:
-          URL: ${{ needs.deploy.outputs.page_url }}
-        run: |
-          BASE="${URL%/}/"
-          {
-            echo "### Despliegue verificado"
-            echo ""
-            echo "| Dato | Valor |"
-            echo "|---|---|"
-            echo "| Sitio | $BASE |"
-            echo "| Commit publicado | \`$GITHUB_SHA\` |"
-            echo "| Ficha | ${BASE}version.json |"
-            echo "| Evento | $GITHUB_EVENT_NAME |"
-            echo "| Captura | artefacto \`captura-despliegue\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  captura:
-    name: Captura automática del sitio publicado
-    needs: [deploy, smoke-test]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions: {}
-    steps:
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Tomar captura de página completa
-        env:
-          URL: ${{ needs.deploy.outputs.page_url }}
-        run: |
-          python - <<'PY'
-          import os
-          from playwright.sync_api import sync_playwright
-
-          url = os.environ["URL"].rstrip("/") + "/?v=" + os.environ["GITHUB_SHA"]
-          with sync_playwright() as p:
-              navegador = p.chromium.launch()
-              pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
-              pagina.goto(url, wait_until="networkidle")
-              pagina.screenshot(path="captura-sitio.png", full_page=True)
-              navegador.close()
-          print("Captura guardada de", url)
-          PY
-      - uses: actions/upload-artifact@v7
-        with:
-          name: captura-despliegue
-          path: captura-sitio.png
-          retention-days: 30
+          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
+            echo "::error::Configura el secret RENDER_DEPLOY_HOOK_URL con el hook del servicio en Render."
+            exit 1
+          fi
+          echo "::add-mask::$RENDER_DEPLOY_HOOK_URL"
+          if ! codigo="$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --request POST "$RENDER_DEPLOY_HOOK_URL")"; then
+            echo "::error::No se pudo contactar el hook de despliegue de Render."
+            exit 1
+          fi
+          if [[ ! "$codigo" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Render rechazó la solicitud de despliegue (HTTP $codigo)."
+            exit 1
+          fi
+          echo "Render aceptó la solicitud de despliegue (HTTP $codigo)."

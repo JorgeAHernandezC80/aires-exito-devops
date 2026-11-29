@@ -3,7 +3,8 @@
 [![CI](https://github.com/JorgeAHernandezC80/aires-exito-devops/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeAHernandezC80/aires-exito-devops/actions/workflows/ci.yml)
 [![Deploy](https://github.com/JorgeAHernandezC80/aires-exito-devops/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeAHernandezC80/aires-exito-devops/actions/workflows/deploy.yml)
 
-**Reporte publicado:** https://jorgeahernandezc80.github.io/aires-exito-devops/
+**Despliegue:** sitio estático en Render; la URL pública queda disponible al crear el servicio
+([instrucciones](docs/despliegue.md)).
 
 Este es un proyecto grupal para el curso *Programación para Análisis de Datos*
 (PREICA2602B020048), del programa de Ingeniería de Software y Datos de la IU Digital de Antioquia.
@@ -34,6 +35,7 @@ Los integrantes del grupo somos:
 |---|---|
 | **EA1** – S30. Análisis y herramientas de extracción de datos | En grupo hicimos un notebook de Google Colab que saca los aires acondicionados de Éxito.com con Selenium y Beautiful Soup. Está en `legacy/` sin cambios. |
 | **EA2** – S35. Optimizando la productividad en el mundo del software | Pasamos ese notebook a un paquete de Python con Git y GitHub, le hicimos pruebas automáticas y configuramos la integración continua con GitHub Actions y el despliegue automático del reporte en GitHub Pages. |
+| **EA3** – Render y CI/CD | Se prepara el reporte existente como sitio estático en Render; GitHub Actions valida los cambios y solicita el despliegue mediante un Deploy Hook. |
 
 ## Resultados de la extracción del 8 de noviembre de 2026
 
@@ -54,15 +56,17 @@ src/aires_exito/
   scraper.py    recorre las páginas con Selenium (la paginación no depende del navegador)
   limpieza.py   marca, BTU, tipo, categoría real y descuento
   analisis.py   estadística descriptiva
-  reporte.py    arma el sitio (HTML + SVG) que se publica en GitHub Pages
+  reporte.py    arma el sitio estático (HTML + SVG) que se publica en Render
   cli.py        python -m aires_exito {scrape|desde-html|limpiar|validar|reporte}
 tests/          pruebas con pytest sobre tarjetas reales (tests/fixtures/)
 data/           CSV crudo y limpio, y la fecha de la extracción
 .github/
-  workflows/ci.yml                lint + pruebas en Python 3.11, 3.12 y 3.13
-  workflows/deploy.yml            pruebas -> build -> GitHub Pages -> prueba de humo
+  workflows/ci.yml                lint + pruebas en Python 3.11, 3.12, 3.13 y 3.14
+  workflows/deploy.yml            pruebas -> validar reporte -> Deploy Hook de Render
   workflows/actualizar-datos.yml  scraping cada semana y PR automático (todavía experimental)
+render.yaml                       configuración explícita del sitio estático en Render
 docs/
+  despliegue.md   configuración de Render, secret y proceso de despliegue
   flujo-devops.md   cómo funciona el flujo de trabajo
   bitacora.md       lo que fuimos haciendo, lo que falló y cómo lo arreglamos
 legacy/         el notebook original de la EA1
@@ -101,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File scripts\actualizar_datos_local.ps1
 El script actualiza `main`, hace el scraping, valida, limpia, escribe la fecha, genera y abre el
 reporte (`_site/index.html`), sube los datos a la rama `data/actualizacion-AAAAMMDD` y abre el
 pull request (o muestra el enlace si no está instalado GitHub CLI). Si algo falla, deja los datos
-como estaban. Al fusionar el PR, el workflow *Deploy* publica el reporte en GitHub Pages.
+como estaban. Al fusionar el PR, el workflow *Deploy* solicita la publicación del reporte en Render.
 
 Si el sitio también muestra la verificación en el equipo local, se pueden guardar las páginas
 desde el navegador (*Guardar como → Página web completa*) en `data/raw/page_01.html`,

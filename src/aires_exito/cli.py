@@ -5,7 +5,7 @@ Comandos:
   desde-html    Procesa páginas HTML guardadas (data/raw/page_XX.html) sin navegador.
   limpiar       Genera el CSV limpio con las variables derivadas.
   validar       Revisa que un CSV extraído sea razonable antes de publicarlo.
-  reporte       Construye el sitio estático (_site/) que se publica en GitHub Pages.
+  reporte       Construye el sitio estático (_site/) que se publica en Render.
 """
 
 from __future__ import annotations
